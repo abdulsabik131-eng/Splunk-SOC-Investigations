@@ -47,7 +47,10 @@ The failed login activity (4625) and subsequent successful login activity (4624)
 
 ### Key Observation
 
-A successful login following repeated failed attempts from the same source is suspicious and requires validation using timestamps, Logon Type and Logon ID.
+* A successful login (`4624`) following repeated failed attempts (`4625`) from the same source IP confirms a successful brute-force compromise of the `rthomson` account.
+* **Brute-Force Window (Event ID 4625):** `2024-03-15 02:15:00 AM` to `02:35:48 AM` (approximately 20-minute brute-force burst before compromise).
+* **Compromise Timestamp (Event ID 4624):** `2024-03-15 02:37:14 AM` to `02:37:18 AM` (3 successful logons occurring ~1 minute 26 seconds after the failed login burst stopped).
+
 
 ## 4. Conclusion
 
