@@ -26,13 +26,9 @@ source="windows_security_logs.csv" event_id=4625
 - Other accounts also showed multiple failed attempts.
 - The investigation notes identified `203.0.113.77` as another source associated with password-spray activity.
 
-## Key Observation
-
 ### Key Observation
-* A successful login (`4624`) following repeated failed attempts (`4625`) from the same source IP confirms a successful brute-force compromise of the `rthomson` account.
-* **Brute-Force Window (Event ID 4625):** `2024-03-15 02:15:00 AM` to `02:35:48 AM` (approximately 20-minute brute-force burst before compromise).
-* **Compromise Timestamp (Event ID 4624):** `2024-03-15 02:37:14 AM` to `02:37:18 AM` (3 successful logons occurring ~1 minute 26 seconds after the failed login burst stopped).
 
+The repeated failed login attempts against `rthompson` from the same source IP require further investigation.
 
 ## 3. Event ID 4624 – Successful Logon
 
