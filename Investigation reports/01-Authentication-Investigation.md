@@ -45,7 +45,7 @@ The repeated failed login attempts against `rthompson` from the same source IP r
 
 The failed login activity (4625) and subsequent successful login activity (4624) were correlated using the account and source IP.
 
-### Key Observation
+## Key Observation
 
 * A successful login (`4624`) following repeated failed attempts (`4625`) from the same source IP confirms a successful brute-force compromise of the `rthomson` account.
 * **Brute-Force Window (Event ID 4625):** `2024-03-15 02:15:00 AM` to `02:35:48 AM` (approximately 20-minute brute-force burst before compromise).
