@@ -49,6 +49,6 @@ source="windows_security_logs.csv" event_id=4688 (process_name="mimikatz.exe" OR
 ---
 
 ## 6. Evidence
+![CREDENTIAL-DUMPING](../screenshots/07-Event-ID-4688-Credential-Dumping.png)
 ![MIMIKATZ](../screenshots/05-Event-ID-4688-mimikatz.png)
 ![PROCDUMP](../screenshots/06-Event-ID-4688-procdump.png)
-![CREDENTIAL-DUMPING](../screenshots/07-Event-ID-4688-Credential-Dumping.png)
