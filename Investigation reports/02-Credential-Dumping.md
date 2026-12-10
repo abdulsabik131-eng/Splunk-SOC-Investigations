@@ -49,6 +49,5 @@ source="windows_security_logs.csv" event_id=4688 (process_name="mimikatz.exe" OR
 ---
 
 ## 6. Evidence
-![MIMIKATZ](../screenshot/05-Event-ID-4688-mimikatz.png)
-![PROCDUMP](../screenshot/05-Event-ID-4688-procdump.png)
-
+![MIMIKATZ](../screenshots/05-Event-ID-4688-mimikatz.png)
+![PROCDUMP](../screenshots/06-Event-ID-4688-procdump.png)
