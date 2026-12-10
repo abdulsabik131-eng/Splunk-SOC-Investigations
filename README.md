@@ -15,7 +15,7 @@ Full incident response investigation reconstructing a multi-stage attack lifecyc
 | **02** | [Credential Dumping Investigation](Investigation%20reports/02-Credential-Dumping.md) | `4688` (`mimikatz`, `procdump`) | ✅ Completed |
 | **03** | [Privilege Escalation & Backdoor Creation](Investigation%20reports/03-Privilege-Escalation-and-Backdoor.md) | `4672`, `4688`, `4720`, `4732` | ✅ Completed |
 | **04** | [Persistence Mechanisms & Payload Execution](Investigation%20reports/04-Persistence-Mechanisms.md) | `4688` (`schtasks`, `powershell`), `7045` | ✅ Completed |
-| **05** | [C2 Tool Transfer & Lateral Movement](Investigation%20reports/05-C2-and-Lateral-Movement.md) | `4688` (`certutil`, `psexec`) | ✅ Completed |
+| **05** | [Lateral Movement](Investigation%20reports/05-Lateral-Movement.md) | `4688` (`certutil`, `psexec`) | ✅ Completed |
 | **06** | [Full Attack Timeline, MITRE ATT&CK Mapping & Remediation](Investigation%20reports/06-MITRE-ATTCK-Mapping-and-Full-Timeline.md) | End-to-End Summary & IoCs | ✅ Completed |
 
 *(Upcoming modules: Web Server Attack Analysis & Email Phishing Log Investigation)*
