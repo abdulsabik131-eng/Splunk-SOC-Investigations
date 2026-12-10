@@ -49,6 +49,6 @@ source="windows_security_logs.csv" event_id=4688 (process_name="mimikatz.exe" OR
 ---
 
 ## 6. Evidence
-*(Update the image file names below after uploading your screenshots to the `screenshots` folder)*
-* `screenshots/05-Event-ID-4688-mimikatz.png`
-* `screenshots/06-Event-ID-4688-procdump.png`
+![MIMIKATZ](../screenshot/05-Event-ID-4688-mimikatz.png)
+![PROCDUMP](../screenshot/05-Event-ID-4688-procdump.png)
+
