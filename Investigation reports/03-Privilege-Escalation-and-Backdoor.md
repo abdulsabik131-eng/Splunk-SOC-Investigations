@@ -84,7 +84,7 @@ source="windows_security_logs.csv" event_id=4732 user=rthompson
 ---
 
 ## 7. Evidence
-![Special Privileges Assigned](../screenshots/06-Event-ID-4672-Special-Privileges.png)
-![Net User and Localgroup Execution](../screenshots/07-Event-ID-4688-Net-User-Admin.png)
-![Backdoor Account Created](../screenshots/08-Event-ID-4720-Account-Created.png)
-![Added to Administrators Group](../screenshots/09-Event-ID-4732-Admin-Group.png)
+![Special Privileges Assigned](../screenshots/08-Event-ID-4672-Special-Privileges.png)
+![Net User and Localgroup Execution](../screenshots/09-Event-ID-4688-Net-User-Admin.png)
+![Backdoor Account Created](../screenshots/10-Event-ID-4720-Account-Created.png)
+![Added to Administrators Group](../screenshots/11-Event-ID-4732-Admin-Group.png)
