@@ -33,7 +33,7 @@ On **March 15, 2024**, an external threat actor (`203.0.113.50`) executed a mult
 
 * **Subnet Correlation:** The password spray source (`203.0.113.77`) belongs to the exact same `/24` external IP block as the primary intrusion C2 server (`203.0.113.50`), indicating a coordinated follow-on campaign by the same threat actor.
 
-![Low and Slow Password Spraying](../screenshots/14-Event-ID-4625-Password-Spray.png)
+![Low and Slow Password Spraying](../screenshots/16-Event-ID-4625-Password-Spray.png)
 
 ---
 
