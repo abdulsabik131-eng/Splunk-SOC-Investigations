@@ -2,7 +2,7 @@
 
 ### 1. Windows Security Event Log Investigation (ACEPTECH Intrusion)
 Multi-stage Windows intrusion: brute force, credential dumping, persistence, lateral movement.
-Reports: `Investigation reports/` · Screenshots: `screenshots/`
+Reports: [01-windows-security-log-investigation/investigation-reports/](01-windows-security-log-investigation/investigation-reports/) · Screenshots: [01-windows-security-log-investigation/screenshots/](01-windows-security-log-investigation/screenshots/)
 
 ### 2. BOTSv3 Email Phishing Investigation
 Phishing mail from a lookalike domain, victim click, password theft and attacker login, correlated across message trace, SMTP, syslog and Azure AD sign-in logs.
