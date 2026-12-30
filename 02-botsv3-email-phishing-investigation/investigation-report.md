@@ -73,7 +73,7 @@ I extracted useful SMTP fields to understand the email flow. This showed the sen
 #### 1.5 Reading the Mail Body
 **Timeline:** 2018-08-20 15:18:17 IST / 09:48:17 UTC — phishing mail body with the fake quarantine link.
 
-The mail body showed a fake Outlook quarantine message. It asked the user to click a link to review a message about a salary increase. The real company domain is `froth.ly`, but the sender domain was `frothly.com`, which is a lookalike domain. This confirmed the email was phishing.
+The mail body showed a fake Outlook quarantine message. It asked the user to click a link to review a message about a salary increase. The real company domain is `froth.ly`, but the sender domain was `frothly.com`, which is a lookalike domain. This confirmed the email was phishing. Both the Accept and Deny links in the mail carried the same `rid` value — a per-recipient tracking ID — so either click would identify/track the recipient; the mail also contained a hidden tracking pixel.
 
 ![Mail Body](screenshots/05-mail-body-rid.png)
 
