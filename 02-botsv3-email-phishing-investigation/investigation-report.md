@@ -1,88 +1,180 @@
-# BOTSv3 Email Phishing Investigation
+# BOTSv3 Email Phishing Investigation — Full Story
 
 ## Verdict
-
-A phishing email from `it@frothly.com` targeted 4 employees. Bruce Gist clicked the link, his password was stolen, and the attacker logged in from a different IP. The admin disabled the account.
+A phishing email impersonating IT compromised Bruce Gist's account. The attacker used Bruce's OneDrive to share a malicious shortcut file through an anonymous link. The file executed on three Windows hosts and connected to a command-and-control server. A Linux server was also compromised with a reverse shell to the same attacker IP.
 
 ## Timeline (2018-08-20)
+All times below are from the logs. Screenshot times are IST (UTC+5:30); UTC = IST minus 5:30.
 
-Splunk shows time in IST. Log fields use UTC. IST = UTC + 5:30.
-
-| Event | UTC | IST |
+| Time (IST) | Time (UTC) | Event |
 |---|---|---|
-| Phishing mail arrived | 09:48:17 | 15:18:17 |
-| Bruce Gist clicked the link | 09:48:53 | 15:18:53 |
-| Bruce normal login (his own IP) | 09:50:17 | 15:20:17 |
-| Attacker login from 104.207.83.63 | 09:51:09 | 15:21:09 |
+| 15:18:17 | 09:48:17 | Phishing email from it@frothly.com received |
+| 15:18:53 | 09:48:53 | Bruce Gist clicked the link |
+| 15:21:09 | 09:51:09 | Attacker logged in as bgist from 104.207.83.63 |
+| 15:26:38 | 09:56:38 | Attacker browsed Bruce's OneDrive (NaenaraBrowser fingerprint) |
+| 15:27:33 | 09:57:33 | BRUCE BIRTHDAY HAPPY HOUR PICS.lnk uploaded |
+| 15:28:02 | 09:58:02 | Anonymous sharing link created |
+| 15:28:40 | 09:58:40 | "Wild Birthday Extravaganza!!!" mail sent from bgist to allhands and employees, delivered |
+| 15:29:04 onwards | 09:59:04 onwards | Anonymous link used 11 times, 7 unique IPs |
+| 15:30:00 | 10:00:00 | Symantec deleted the .lnk on BGIST-L (Backdoor.PsEmpire) |
+| 15:29:48–15:31:44 | 09:59:48–10:01:44 | Encoded PowerShell executed on BSTOLL-L, ABUNGST-L, FYODOR-L |
+| 16:37 onwards | 11:07 onwards | C2 beaconing to 45.77.53.176:443 (Sysmon EventID 3, 4,920 events) |
+| 16:44:24 | 11:14:24 | Linux host hoth: tomcat8 reverse shell first seen |
+| 17:29:34 | 11:59:34 | Fyodor PowerShell running as NT AUTHORITY\SYSTEM (Cisco NVM) |
 
-Mail to attacker login: only 2 minutes 52 seconds.
+## Story
 
-## 1. Shortlist from Message Trace
+### 1. Phishing and account takeover
+The attacker sent a fake Outlook quarantine email from it@frothly.com (real domain: froth.ly) to four employees. Bruce Gist clicked within a minute. About three minutes after the email, the attacker logged in as bgist from 104.207.83.63. No endpoint execution was found for Bruce at this stage; this was credential phishing. Bruce's account was later disabled by admin.
 
-I started with Microsoft Office 365 message trace logs and checked all sender addresses to find a suspicious sender.
+Evidence: screenshots 01–08 (sender shortlist, recipients, mail body, click, attacker login, account disabled).
 
-The company domain is `froth.ly`. One sender was `it@frothly.com` — a lookalike domain with a small change, made to look like the real IT team. This was my first clue.
+### 2. OneDrive reconnaissance and malicious upload
+Using Bruce's account, the attacker browsed his OneDrive with a NaenaraBrowser / ko-KP user agent, created the Birthday Pictures folder with decoy beer photos, and uploaded BRUCE BIRTHDAY HAPPY HOUR PICS.lnk. Seconds later an anonymous sharing link was created.
 
-![01-sender-shortlist](screenshots/01-sender-shortlist.png)
+SPL:
+```spl
+index=botsv3 sourcetype="o365:management:activity" ClientIP="104.207.83.63" UserId="bgist@froth.ly"
+| table _time, Operation, SourceRelativeUrl, SourceFileName, UserAgent
+| sort _time
+```
 
-## 2. Recipients and Subject
+![OneDrive Attacker Recon](screenshots/09-onedrive-attacker-recon.png)
 
-I filtered `frothly.com` and took time, FromIP, ToIP, subject, status and recipient address.
+![OneDrive Malicious Upload](screenshots/10-onedrive-malicious-upload.png)
 
-The mail went to 4 users, with copies to an EC2 mail server. The subject was "Quarentined email" — "Quarantined" is spelled wrong. That spelling mistake was another clue.
+### 3. Anonymous link blast radius
+38 seconds after creating the link, the attacker sent a "Wild Birthday Extravaganza!!!" email from Bruce's account to allhands@froth.ly and individual employees including fyodor, abungstein, bstoll and ghoppy. The mail was delivered. This is how the link reached other users. The anonymous link was then used 11 times from 7 unique IP addresses. Two sessions were authenticated (bstoll@froth.ly, bgist@froth.ly); the rest appeared anonymous.
 
-![02-recipients-subject](screenshots/02-recipients-subject.png)
+SPL:
+```spl
+index=botsv3 (sourcetype="ms:o365:reporting:messagetrace" OR sourcetype="stream:smtp") "bgist@froth.ly" earliest="08/20/2018:15:25:00" latest="08/20/2018:15:35:00"
+| table _time, sourcetype, SenderAddress, RecipientAddress, Subject, Status
+| sort _time
+```
 
-## 3. Which Log Types Have This Domain?
+![Wild Birthday Email Trace](screenshots/23-wild-birthday-mail.png)
 
-I filtered `frothly.com` and checked which sourcetypes contain it: message trace, `stream:smtp`, syslog and Symantec traffic.
+SPL:
+```spl
+index=botsv3 sourcetype="o365:management:activity" "BRUCE BIRTHDAY HAPPY HOUR PICS.lnk" Operation=AnonymousLinkUsed
+| table _time, Operation, UserId, ClientIP, SourceFileName
+| sort _time
+```
 
-![03-sourcetypes](screenshots/03-sourcetypes.png)
+SPL:
+```spl
+index=botsv3 sourcetype="o365:management:activity" "BRUCE BIRTHDAY HAPPY HOUR PICS.lnk" Operation=FileAccessed
+| table _time, Operation, UserId, ClientIP
+| sort _time
+```
 
-## 4. SMTP Content with rex
+![Anonymous Link Blast Radius](screenshots/11-anonymous-link-blast-radius.png)
 
-The `stream:smtp` events are in JSON format inside `_raw`, so fields do not show directly in a table. I used `rex field=_raw` to extract only the data I need and showed it in a table.
+![OneDrive File Accessed](screenshots/12-onedrive-file-accessed.png)
 
-![04-smtp-rex-table](screenshots/04-smtp-rex-table.png)
+### 4. Antivirus blocked one host, three hosts executed
+Symantec detected the .lnk as Backdoor.PsEmpire and deleted it on BGIST-L. On BSTOLL-L, ABUNGST-L and FYODOR-L the shortcut executed through Edge (browser_broker.exe) and launched hidden encoded PowerShell.
 
-## 5. Mail Body: Same Link for Accept and Deny
+SPL:
+```spl
+index=botsv3 sourcetype="symantec:ep:risk:file" "BRUCE BIRTHDAY HAPPY HOUR PICS.lnk"
+| table _time, _raw
+| sort _time
+```
 
-In the mail body, ACCEPT and DENY both point to the same `rid` link. Whichever one the user clicks, the same thing happens and data goes to the attacker. This confirms the mail is suspicious.
+SPL:
+```spl
+index=botsv3 host="ABUNGST-L" sourcetype="WinEventLog" EventCode=4688 earliest="08/20/2018:15:25:00" latest="08/20/2018:15:35:00"
+| table _time, EventCode, Creator_Process_Name, New_Process_Name
+| sort _time
+```
 
-Each user got a different `rid`, so the attacker can find which user clicked.
+SPL:
+```spl
+index=botsv3 host="BSTOLL-L" sourcetype="WinEventLog" EventCode=4688 "powershell.exe"
+```
 
-![05-mail-body-rid](screenshots/05-mail-body-rid.png)
+SPL:
+```spl
+index=botsv3 "-noP -sta -w 1 -enc" sourcetype=WinEventLog
+| table _time, host, process_name, parent_process_name, command_line
+```
 
-## 6. Who Clicked? Syslog
+![Symantec AV Blocked](screenshots/13-symantec-av-blocked.png)
 
-I checked syslog for `frothly.com`. Bruce Gist clicked the link within about a minute of the mail arriving. This is confirmed in the syslog flow record.
+![ABUNGST-L Process Execution](screenshots/14-abungst-process-execution.png)
 
-![06-syslog-click](screenshots/06-syslog-click.png)
+![Encoded PowerShell Payload](screenshots/15-encoded-powershell-payload.png)
 
-## 7. Attacker Login and Response
+![All Compromised Hosts](screenshots/16-all-compromised-hosts.png)
 
-After the click, the user entered his password and the attacker got it. In the Azure AD sign-in logs, a successful login as Bruce Gist came from a different IP, `104.207.83.63`, about 3 minutes after the mail arrived. The timeline confirms the attacker used the stolen password.
+### 5. C2 discovery and beaconing
+Decoding the encoded PowerShell command revealed a PowerShell Empire stager pointing to https://45.77.53.176:443 with the staging URI /admin/get.php. Hunting this IP across the index showed 21,093 events across 15 sourcetypes. Sysmon EventID 3 showed 4,920 outbound connections to 45.77.53.176:443 from the compromised hosts, confirming active C2 beaconing.
 
-![07-attacker-login](screenshots/07-attacker-login.png)
+SPL:
+```spl
+index=botsv3 "45.77.53.176"
+| stats count by sourcetype
+```
 
-Later, the administrator disabled the user account as incident response. Sign-in then failed with "User account is disabled."
+SPL:
+```spl
+index=botsv3 "45.77.53.176" sourcetype=XmlWinEventLog EventID=3
+| table _time host SourceIp SourcePort DestinationIp DestinationPort processid
+```
 
-![08-account-disabled](screenshots/08-account-disabled.png)
+![C2 IP Sourcetype Overview](screenshots/17-c2-ip-sourcetype-overview.png)
 
-## IOCs
+![Windows C2 Beaconing Sysmon](screenshots/18-windows-c2-beaconing-sysmon.png)
 
-| Type | Value |
-|---|---|
-| Sender | it@frothly.com |
-| Domain | frothly.com |
-| Mail source IP | 45.77.53.176 |
-| Attacker login IP | 104.207.83.63 |
-| Victim | bgist@froth.ly (Bruce Gist) |
-| Subject | Quarentined email |
+### 6. Privilege escalation to SYSTEM
+Cisco NVM telemetry for FYODOR-L (192.168.70.186) showed PowerShell communicating with 45.77.53.176:443 running as NT AUTHORITY\SYSTEM, with WmiPrvSE.exe and svchost.exe as parents — privilege escalation from the standard user context.
 
-## What I Learned
+SPL:
+```spl
+index=botsv3 sourcetype="syslog" source="cisconvmflowdata" "45.77.53.176" "192.168.70.186" earliest="08/20/2018:17:29:30" latest="08/20/2018:17:39:40"
+| table _time, liuid, pa, pn, ppn, sa, da, dp
+| sort _time
+```
 
-- Start from message trace to shortlist, then go deep into SMTP content.
-- One clue is not enough; the evidence chain confirms phishing.
-- JSON fields inside `_raw` may not be extracted; `rex` can extract them.
-- Check time zones (UTC vs IST) before building the timeline.
+![Cisco NVM Privilege Escalation](screenshots/19-cisco-nvm-privilege-escalation.png)
+
+### 7. Linux server compromise (hoth)
+Cisco ASA logs showed an outbound TCP connection to 45.77.53.176:8088 from internal server 192.168.9.30 (hoth), transferring 1,140,885 bytes over about 15 minutes. Linux process snapshots showed the tomcat8 user running a netcat named-pipe reverse shell to the same IP, and a post-exploitation binary named colonelnew.
+
+SPL:
+```spl
+index=botsv3 "45.77.53.176" sourcetype="cisco:asa"
+```
+
+SPL:
+```spl
+index=botsv3 sourcetype="ps" host="hoth" "45.77.53.176"
+```
+
+SPL:
+```spl
+index=botsv3 sourcetype="ps" host="hoth" "45.77.53.176"
+| multikv forceheader=1
+| search USER="tomcat8"
+| stats earliest(_time) as First_Seen, latest(_time) as Last_Seen, count by host, USER, PID, COMMAND, ARGS
+| convert ctime(First_Seen) ctime(Last_Seen)
+| table host, USER, PID, COMMAND, ARGS, First_Seen, Last_Seen, count
+```
+
+![Cisco ASA C2 Exfiltration](screenshots/20-cisco-asa-c2-exfiltration.png)
+
+![Linux Hoth Netcat Shell](screenshots/21-linux-hoth-netcat-shell.png)
+
+![Linux Hoth PS Summary](screenshots/22-linux-hoth-ps-summary.png)
+
+## Indicators
+- Sender: it@frothly.com, sender/C2 IP 45.77.53.176
+- Attacker login IP: 104.207.83.63
+- Malicious file: BRUCE BIRTHDAY HAPPY HOUR PICS.lnk (Backdoor.PsEmpire)
+- C2: 45.77.53.176:443 (/admin/get.php), 45.77.53.176:8088 (Linux)
+- Compromised hosts: BSTOLL-L, ABUNGST-L, FYODOR-L, hoth; blocked: BGIST-L
+
+## Response
+Bruce's account was disabled by admin. In a real SOC, next steps would be isolating BSTOLL-L, ABUNGST-L, FYODOR-L and hoth, blocking 45.77.53.176 and 104.207.83.63, resetting affected passwords, and hunting for the same .lnk and encoded PowerShell pattern across all endpoints.
